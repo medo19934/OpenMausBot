@@ -58,6 +58,7 @@ Template: `glass.html`.
 | `render.mjs` | Renders a page to `--stills t1,t2` PNGs or to an mp4 with `--audio`, normalised to −14 LUFS. `--range a:b`, `--scale 0.5` for drafts. |
 | `analyze.sh` | Probes footage or a reference: cut times, loudness, silences, a contact sheet and a waveform. |
 | `editorial.html`, `glass.html` | Working templates of each style. Copy one and replace its scenes. |
+| `previews/` | Renders of the two templates as they ship, to compare against. |
 | `package.json` | Fonts (IBM Plex Sans Arabic, Inter, Instrument Serif) and Playwright. |
 
 ## Steps
