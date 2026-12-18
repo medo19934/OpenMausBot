@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/800.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/800-italic.css">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; color: #fff; }
+  body { font-family: Inter, sans-serif; letter-spacing: -0.035em; }
+  .scene { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
+  .cap { position: absolute; width: 900px; text-align: center; line-height: .92; text-shadow: 0 4px 24px rgba(0,0,0,.35); }
+  .cap .w { display: inline-block; font-weight: 800; font-size: 104px; margin: 0 6px; }
+  .cap .small { font-size: 42px; font-weight: 500; vertical-align: .9em; }
+  .cap .big { font-size: 150px; }
+  .cap .it { font-style: italic; }
+  .huge { position: absolute; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 330px; letter-spacing: -0.05em; opacity: 0; }
+  .white { background: #f7f6f8; }
+  .sticker { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  .label { position: absolute; left: 0; right: 0; top: 1240px; text-align: center; color: #111; font-weight: 800; font-size: 64px; }
+  .glow { position: absolute; inset: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<section class="scene" id="main"></section>
+<section class="scene white" id="stickers"><canvas class="sticker" width="1080" height="1920"></canvas><div class="label"></div></section>
+<div class="glow" id="glow"></div>
+<script src="layers/layers.js"></script>
+<script src="words.js"></script>
+<script src="stage.js"></script>
+<script>
+  // The edit plan: change these per video, everything else follows the spoken words.
+  const plan = {
+    small: ["i'm", 'and', 'a', 'to', 'of', 'the', 'be', 'you’re', "you're", 'looks', 'in', 'from', 'used'],
+    big: ['sheetal', 'hi', 'like', 'going', 'seeing', 'more', 'camera', 'behind', 'it'],
+    italic: ['behind', 'to'],
+    behind: ['face'],
+    stickers: ['sometimes', 'camera'],
+    whipAt: [2.95],
+    end: 9.5,
+  };
+
+  const { scene, clip, punch, prog, lerp, ease, blurIn, captions, groupWords, whip, clamp } = Stage;
+  const bare = (w) => w.text.toLowerCase().replace(/[.,!?]/g, '');
+  const all = WORDS.words.filter((w) => w.start < plan.end);
+  const c = clip('#main', { name: 'layers' });
+  window.DURATION = Math.min(plan.end, c.meta.duration);
+
+  const stickerFrom = all.find((w) => bare(w) === plan.stickers[0]);
+  const stickerTo = all.find((w) => bare(w) === plan.stickers[1] && w.start > stickerFrom.start);
+  const stickerWords = all.filter((w) => w.start >= stickerFrom.start && w.start <= stickerTo.start);
+  const spoken = all.filter((w) => !stickerWords.includes(w) && !plan.behind.includes(bare(w)));
+  const groups = groupWords(spoken, { max: 3, gap: 0.35 });
+
+  const cap = document.createElement('div');
+  cap.className = 'cap';
+  c.front.append(cap);
+  const huge = {};
+  for (const w of all.filter((x) => plan.behind.includes(bare(x)))) {
+    const el = document.createElement('div');
+    el.className = 'huge';
+    el.textContent = bare(w);
+    c.behind.append(el);
+    huge[w.start] = { el, w };
+  }
+  const style = (w) => {
+    const b = bare(w);
+    return [plan.small.includes(b) ? 'small' : '', plan.big.includes(b) ? 'big' : '', plan.italic.includes(b) ? 'it' : ''].join(' ');
+  };
+
+  scene(0, stickerFrom.start - 0.12, '#main', (t) => {
+    c.active = true;
+    punch(c, t, 1 + 0.04 * prog(t, 0, DURATION, ease.linear));
+    const cut = plan.whipAt.find((x) => Math.abs(t - x) < 0.12);
+    whip(c.el, cut ? 60 * (1 - Math.abs(t - cut) / 0.12) : 0);
+
+    const g = captions(cap, groups, t, { style, enter: 0.1, blur: 12, scale: 0.8 });
+    const f = c.face(t);
+    if (g && f) {
+      const side = groups.indexOf(g) % 2 ? 1 : -1;
+      cap.style.left = `${clamp(f.cx - 450 + side * 60, 20, 160)}px`;
+      cap.style.top = `${f.y + f.h * 2.2}px`;
+    }
+    for (const { el, w } of Object.values(huge)) {
+      const p = prog(t, w.start - 0.04, 0.18) * (1 - prog(t, w.end + 0.6, 0.2));
+      blurIn(el, p, { blur: 30, scale: 1.25 });
+      if (f) el.style.top = `${f.y - 250}px`;
+    }
+    const flash = prog(t, stickerFrom.start - 0.45, 0.33, ease.linear);
+    c.silhouette = flash;
+    const g2 = document.getElementById('glow');
+    if (f && flash > 0) {
+      g2.style.background = `radial-gradient(circle at ${f.cx}px ${f.cy + 300}px, #fff ${lerp(0, 1400, flash ** 2)}px, rgba(255,255,255,0) ${lerp(200, 1700, flash ** 2)}px)`;
+    } else g2.style.background = '';
+  });
+
+  scene(stickerFrom.start - 0.12, stickerTo.end + 0.15, '#stickers', async (t, abs) => {
+    document.getElementById('glow').style.background = '';
+    const i = Math.max(0, stickerWords.findLastIndex((w) => w.start <= abs));
+    const w = stickerWords[i];
+    const canvas = document.querySelector('#stickers canvas');
+    const ctx = canvas.getContext('2d');
+    const off = document.createElement('canvas');
+    off.width = 1080; off.height = 1920;
+    const f = await c.headCutout(w.start + 0.05, off.getContext('2d'));
+    ctx.clearRect(0, 0, 1080, 1920);
+    if (f) {
+      const s = 560 / (f.h * 1.7) * lerp(0.85, 1, prog(abs, w.start, 0.16, ease.backOut));
+      ctx.save();
+      ctx.translate(540, 860);
+      ctx.scale(s, s);
+      ctx.translate(-f.cx, -f.cy);
+      ctx.drawImage(off, 0, 0);
+      ctx.restore();
+    }
+    const label = document.querySelector('#stickers .label');
+    label.textContent = i === 0 ? '' : bare(w);
+    blurIn(label, prog(abs, w.start, 0.1), { blur: 8 });
+  });
+</script>
+</body>
+</html>

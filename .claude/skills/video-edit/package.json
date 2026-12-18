@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@fontsource/alexandria": "^5.2.5",
+    "@fontsource/archivo": "^5.2.5",
+    "@fontsource/cairo": "^5.2.5",
     "@fontsource/ibm-plex-sans-arabic": "^5.2.5",
-    "@fontsource/inter": "^5.2.5",
     "@fontsource/instrument-serif": "^5.2.5",
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/saira-stencil-one": "^5.2.5",
     "playwright": "^1.57.0"
   }
 }

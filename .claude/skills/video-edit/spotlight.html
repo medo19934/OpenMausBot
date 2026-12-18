@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/alexandria/400.css">
+<link rel="stylesheet" href="node_modules/@fontsource/alexandria/700.css">
+<link rel="stylesheet" href="node_modules/@fontsource/alexandria/800.css">
+<link rel="stylesheet" href="node_modules/@fontsource/inter/600.css">
+<style>
+  :root { --blue: #3d7bff; --glow: 0 0 18px rgba(61,123,255,.9), 0 0 60px rgba(61,123,255,.55); --grey: #9aa3b5; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050b18; color: #fff; }
+  body { font-family: Alexandria, sans-serif; }
+  .scene { position: absolute; inset: 0; visibility: hidden; overflow: hidden; }
+  .block { position: absolute; opacity: 0; }
+  .blue { color: var(--blue); text-shadow: var(--glow); }
+  .grey { color: var(--grey); }
+  .card { position: absolute; border: 2px solid rgba(255,255,255,.28); background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0)); backdrop-filter: blur(6px); }
+  #h1 { top: 250px; right: 110px; display: flex; align-items: center; gap: 34px; }
+  #h1 .card { inset: -40px -50px -40px 260px; border-radius: 70px; }
+  #h1 .big { font-weight: 800; font-size: 230px; line-height: 1; }
+  #h1 .lines { display: grid; gap: 6px; }
+  #h1 .l1 { font-weight: 700; font-size: 104px; line-height: 1.05; }
+  #h1 .l2 { font-weight: 400; font-size: 50px; }
+  #h2 { top: 300px; left: 0; right: 0; text-align: center; }
+  #h2 .ar { font-weight: 400; font-size: 52px; }
+  #h2 .en { font-family: Inter, sans-serif; font-weight: 600; font-size: 21px; letter-spacing: .14em; margin-top: 14px; direction: ltr; }
+  #h3 { top: 330px; left: 0; right: 0; text-align: center; }
+  #h3 .l1 { font-weight: 800; font-size: 150px; line-height: 1.05; text-shadow: 0 0 40px rgba(255,255,255,.25); }
+  #h3 .l2 { font-weight: 400; font-size: 64px; }
+  #h4 { left: 70px; top: 1180px; width: 470px; height: 760px; padding-top: 120px; text-align: center; }
+  #h4 .card { inset: 0; border-radius: 235px 235px 0 0; }
+  #h4 .l1 { font-weight: 800; font-size: 120px; position: relative; }
+  #h4 .l2 { font-weight: 400; font-size: 52px; position: relative; }
+  #h4 .l3 { font-weight: 400; font-size: 40px; position: relative; margin-top: 18px; }
+  #h5 { top: 290px; left: 0; right: 0; text-align: center; }
+  #h5 .l1 { font-weight: 800; font-size: 140px; }
+  .w { display: inline-block; }
+  .vignette { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(0,0,0,.55)); pointer-events: none; }
+</style>
+</head>
+<body>
+<section class="scene" id="main"></section>
+<script src="layers/layers.js"></script>
+<script src="cut.words.js"></script>
+<script src="stage.js"></script>
+<script>
+  const { scene, clip, punch, prog, lerp, ease, blurIn, wordAt, clamp } = Stage;
+  const words = WORDS.words;
+  const at = (text, after = 0) => wordAt(words, text, after).start;
+  const c = clip('#main', { name: 'layers' });
+  window.DURATION = c.meta.duration;
+  c.front.insertAdjacentHTML('beforeend', '<div class="vignette"></div>');
+
+  const html = (layer, s) => { layer.insertAdjacentHTML('beforeend', s); return layer.lastElementChild; };
+  const h1 = html(c.front, `<div class="block" id="h1"><div class="card"></div>
+      <div class="big blue">اذا</div>
+      <div class="lines"><div class="l1">عيادتك</div><div class="l2"><span class="w">تقدم</span> <span class="w">خدمات</span> <span class="w blue">ممتازة</span></div></div></div>`);
+  const h2 = html(c.front, `<div class="block" id="h2">
+      <div class="ar grey"><span class="w">ليش</span> <span class="w">الحجوزات</span> <span class="w">مو</span> <span class="w blue">بالمستوى</span> <span class="w blue">المطلوب؟</span></div>
+      <div class="en grey">WHY AREN'T THE APPOINTMENTS <span class="blue">UP TO THE REQUIRED LEVEL?</span></div></div>`);
+  const h3 = html(c.behind, `<div class="block" id="h3"><div class="l1">الناس <span class="blue">الصح</span></div>
+      <div class="l2 grey"><span class="w">ما</span> <span class="w">جاي</span> <span class="w">تشوفك</span></div></div>`);
+  const h4 = html(c.front, `<div class="block" id="h4"><div class="card"></div>
+      <div class="l1 blue">توصل</div><div class="l2">للناس المهتمين</div><div class="l3 blue">فعلًا وتزيد الحجوزات</div></div>`);
+  const h5 = html(c.behind, `<div class="block" id="h5"><div class="l1">تواصل <span class="blue">ويانا</span></div></div>`);
+
+  // A block lives from its first spoken word to `end`, entering with blur-focus and leaving with a blur.
+  const block = (el, t, start, end, opts = { blur: 22, rise: 30 }) => {
+    const p = prog(t, start - 0.05, 0.35) * (1 - prog(t, end - 0.25, 0.25, ease.inOut));
+    blurIn(el, p, opts);
+  };
+  const wordsIn = (el, t, list) => el.querySelectorAll('.w').forEach((w, i) => blurIn(w, prog(t, list[i] - 0.03, 0.22), { blur: 10 }));
+
+  const T = {
+    h1: at('إذا'), h2: at('ليش'), problem: at('المشكلة'), h3: at('الناس'), h4: at('توصل'), we: at('إحنا'),
+    grow: at('وإذا'), head: at('كبر'), cta: at('تواصل'),
+  };
+
+  scene(0, DURATION, '#main', (t) => {
+    c.active = true;
+    let zoom = lerp(1.16, 1, prog(t, 0, 0.55, ease.inOut));
+    if (t >= T.problem && t < T.we) zoom = t < T.h3 ? 1.22 : 1.08;
+    if (t >= T.grow && t < T.cta) zoom = lerp(1, 1.12, prog(t, T.grow, T.head - T.grow, ease.inOut));
+    punch(c, t, zoom);
+
+    block(h1, t, T.h1, T.h2);
+    wordsIn(h1, t, [at('تقدم'), at('خدمات'), at('ممتازة،')]);
+    block(h2, t, T.h2, T.problem, { blur: 14 });
+    wordsIn(h2, t, ['ليش', 'الحجوزات', 'مو', 'بالمستوى', 'المطلوب؟'].map((w) => at(w, T.h2)));
+    block(h3, t, T.h3, T.we, { blur: 26, scale: 1.12 });
+    wordsIn(h3, t, [at('ما', T.h3), at('جاي'), at('تشوفك.')]);
+    block(h4, t, T.h4 - 0.2, T.grow, { blur: 20, rise: 160 });
+    block(h5, t, T.cta, DURATION + 1, { blur: 26, scale: 1.12 });
+
+    if (t >= T.head - 0.08 && t < T.cta) c.headScale = lerp(1, 1.65, prog(t, T.head - 0.08, 0.3, ease.backOut));
+  });
+</script>
+</body>
+</html>

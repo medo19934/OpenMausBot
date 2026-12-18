@@ -1,135 +1,131 @@
 ---
 name: video-edit
-description: "Edit or build vertical 9:16 short-form videos (Reels, TikTok, Shorts) in two house styles measured from reference edits: Editorial (cream, ink and red Arabic kinetic type, typewriter names, selection highlights, a red sphere pill) and Glass (deep navy with glass UI cards, blur-focus English titles, colour-world scene changes, a talking subject on a stool). Use for any video edit, motion graphics intro, personal-brand reel, ad or explainer cut."
+description: "Edit any video the person sends into a finished vertical short (Reels, TikTok, Shorts) in one of seven house recipes measured from their reference edits: Arabic and English talking heads, ads, vlogs, motion-graphics intros and cinematic openers. Cuts pauses and fillers, transcribes word by word, cuts the person out of their footage, adds captions, graphics and sound design, and renders an mp4. Use whenever the person sends a video to edit or asks for a reel, intro, ad or explainer."
 ---
 
 # Video edit
 
-Two house styles, measured frame by frame from the person's reference edits. Treat the numbers as the style. Every
-cut lands on a beat or a spoken word; nothing sits still for more than ~1.5 s.
+When the person sends a video, edit it end to end without asking what to do: pick the one recipe that matches the
+footage, tighten it, design it from the words, score it, render it, check it, send it. Ask only when something is
+genuinely theirs to decide (a name's spelling, a logo, music, a claim you cannot verify).
 
-## Shared rules (both styles)
+The recipes, measured frame by frame from the person's own reference edits, are in [`recipes.md`](recipes.md). Treat
+their numbers as the style.
 
-- **Canvas** 1080×1920, 30 fps, H.264 yuv420p, AAC 48 kHz, loudness **−14 LUFS integrated**, true peak −1 dB.
-- **Length** 8–15 s per idea. A scene lasts **0.4–1.5 s**; quick lists swap every **0.45 s**.
-- **The entrance is blur-focus**: blur 15–30 px → 0 with opacity, over **0.2–0.4 s**, expo-out. Titles may also rise
-  20–60 px or scale 0.9→1. No slides from off-screen, no bounces on type.
-- **The exit is a blur-out of the whole frame** (0–40 px over 0.2–0.25 s) or a push into an object that fills the
-  frame (scale ×6, ease in-out, 0.35 s). No crossfades, no wipes, no glitch.
-- **Type** sits in the upper third or dead centre. Keep 120 px clear at top, 320 px at the bottom and 140 px on the
-  right for the platform UI.
-- **One accent per frame**: one red word, one lime italic word, one highlighted item.
-- **Sound**: every visual event has a sound and the biggest one lands on the reveal; see Sound design.
-- No stock templates, emoji, drop shadows on type, or more than two fonts.
+## When a video arrives
 
-## Style A: Editorial (Arabic, personal brand)
+1. **Look.** `analyze.sh <video> an` (cuts, loudness, contact sheet, waveform) and read the sheet.
+   `python3 transcribe.py <video> words.json` for word timings. Note: language and dialect, who is on screen, the
+   setting, the shot size, whether it is one take or many, anything already burned in (logos, overlays, captions).
+2. **Pick one recipe** from the table below. One. Never mix recipes; if two seem to fit, choose by purpose.
+3. **Tighten.** `python3 cut.py <video> words.json cut.mp4 --drop "آآ,آآآ,um,uh"` cuts pauses over 0.3 s, fillers
+   and broken-off words. Read `cut.words.json` and add `--remove a-b,c-d` (source seconds) for false starts and
+   repeated takes, then cut again. Never cut inside a word.
+4. **Prep the footage.** `python3 prep.py cut.mp4 layers` writes 1080×1920 frames, a cut-out of the person per frame
+   and a face track (about 6× real time on CPU). Look at a few mattes before relying on cut-out effects.
+5. **Plan from the words.** Read the transcript and write the plan: which lines carry the argument (statements),
+   which words get the accent colour, where an example or a literal image belongs, where the sounds go. Every graphic
+   must come from something said or from the person's own material.
+6. **Build** the page from the recipe's template: `scene()` per part, `clip()` for the footage, `captions()` for
+   running captions, graphics anchored to word times with `wordAt`. Never hard-code a time a word gives you.
+7. **Stills first.** `node render.mjs edit.html st --stills <times>` at every graphic and look at them: overflow,
+   collisions with the face or with each other, colours outside the recipe, anything leaking between scenes.
+8. **Score.** Write `cues.json` (voice from `layers/audio.wav`, one cue per graphic event) and
+   `python3 sfx.py cues.json mix.wav`.
+9. **Render** `node render.mjs edit.html out.mp4 --audio mix.wav`, then `analyze.sh out.mp4` to confirm length and
+   −14 LUFS, and look at its contact sheet. Send the mp4 with two lines: the recipe chosen and why, and what you would
+   change next.
 
-| | |
+## Choosing the recipe
+
+| The footage | Recipe |
 |---|---|
-| Grounds | cream `#eeeae0`, ink `#0e090b`; alternate them every 1–2 scenes. A faint 180 px grid (4% line) sits on title cards. |
-| Accent | red `#f31c22`; wine `#7a0d12` for a text selection box, pink `#f2b8b5` for its fading state |
-| Type | IBM Plex Sans Arabic 700 for hero words (≈120 px), 500 for lists (≈64 px). Stretch with kashida: «أهـــلاً», «إحســان». |
-| Signature moves | **Selected word**: the first word appears inside a wine selection box on ink, cuts to cream with the box gone pink, then deselects (0.15 s). **Typewriter name** with a red caret, ≈20 graphemes/s. **Silhouette**: a black cut-out of the subject with a word knocked out of the head, pushed back to small as the name types above. **Dot → pill**: a dot in a red ring grows (back-out) into a cream pill holding a glossy red sphere; the role blurs in on the sphere; the pill then pushes into the lens to cut to cream. **Role list**: one line, the second word swaps every 0.45 s with a blur, red wavy underline under the first word and a tiny line icon after it. **End card**: real photo with the name and «برمجة · أمن سيبراني · ...» building item by item; then ink card, name + logo mark. |
-| Ending | hard cut to ink, name types on, logo blurs in under it, 0.6 s silence tail. |
+| One person to camera, dark room, Arabic, tips or opinion | **R6 Warm talking head** |
+| Person standing in a lit dark studio, Arabic, selling a service | **R4 Spotlight ad** |
+| Person seated in a white studio, English, personal intro | **R3 Red pop studio** |
+| Handheld, several places, casual English | **R7 Vlog pop** |
+| No talking: desk, hands, product, b-roll | **R5 Cinematic opener** |
+| No footage, Arabic brand or name intro | **R1 Editorial** |
+| No footage or a cut-out subject, English ad or explainer | **R2 Glass** |
 
-Template: `editorial.html`.
+Footage that fits none: take the recipe of the same language and purpose and keep its type, colours and sound;
+adapt only the layout to the shot.
 
-## Style B: Glass (English, ad or explainer)
+## No slop
 
-| | |
-|---|---|
-| Grounds | **one colour world per idea**: navy `#041833`→`#183158` radial (the subject's world), black with a red glow (problem), lime/moss `#acc264`/`#485321` (growth). Each world change is a full-frame blur-out/in. |
-| Subject | person filmed full-body on a stool against navy, cut out, centred low; a tall rounded glass card (radius 80 px, blue → transparent gradient) stands behind them like a phone. |
-| Type | Inter 400 for the set-up line, Inter 800 for the punch word (≈118 px; up to 170 px for the final word), tight tracking −3%. The punch word sits on top of the subject's head. One word in Instrument Serif italic, lime `#e8ff3a` with a glow. |
-| UI props | glass chips and app-icon tiles (outlined, rounded 40–90 px) float around the card with small icons; they pop in with back-out 0.4 s, 0.1 s apart. |
-| Signature moves | **Light streak** whips across the frame into the cut. **Arrow tile**: an app tile with a white arrow rotates to point down and turns red as the chart line behind it falls; it then dissolves into particles. **Orb + tasks**: a textured sphere in a ring, with task cards (priority tag + label) spawning around it in a spiral every 0.12 s until crowded. Pixel squares in lime flicker around new text. |
-| Ending | back to the navy world; "more operational" small, then the punch word blurs in big from scale 1.25 with an icon bubble at its corner. |
+The edit should look like a person's craft, not a template or a generator. Hard rules:
 
-Template: `glass.html`.
+- **Everything comes from the words or the person.** No decorative particles, lens flares, light leaks, emoji, stock
+  icons, stock footage, stock music, AI-generated people or images, or fake UI with placeholder text.
+- **One recipe, one palette, one or two fonts.** No colours outside the recipe. No gradients the recipe does not have.
+- **Restraint.** Running captions are 1–3 words. A big statement roughly every 8–10 s, not every sentence. At most one
+  graphic besides the captions on screen at a time. One accent colour per frame.
+- **No template moves:** spin, page curl, RGB-split glitch, shake on every word, zoom on every sentence, bouncing
+  text, karaoke boxes on every word, "like & subscribe" animations, meme sounds (vine boom, airhorn, bruh).
+- **The face stays clear.** No text over eyes or mouth; captions below the chin, side words beside the head.
+- **Truth.** Never invent names, prices, numbers, testimonials, logos or claims. Spell names as the person writes
+  them; transcripts misspell names, so ask when a name will appear on screen.
+- **Reuse what is in the footage.** If the video already shows an example (an ad, a product, a screen), lift it from
+  the frame for the insert and cover the burned-in copy rather than sourcing a lookalike.
+- **Low-resolution sources** stay soft when scaled to 1080×1920: say so and ask for the original file if they have it.
+
+## Shared numbers
+
+- 1080×1920, 30 fps, H.264 yuv420p, AAC 48 kHz, **−14 LUFS integrated**, true peak −1 dB.
+- Entrances are blur-focus: blur 10–30 px → 0 with opacity over 0.14–0.4 s, expo-out, optionally rising 20–60 px or
+  scaling 0.9 → 1. Exits blur out over 0.18–0.25 s.
+- Platform-safe area: 120 px clear at the top, 320 px at the bottom, 140 px on the right.
+- Jump cuts in talking footage are hidden by alternating framing (1.0 / 1.12) per segment, with a slow 3% push.
 
 ## Files
 
-`<root>` is this skill's folder.
+`<root>` is this skill's folder. Copy `package.json`, `stage.js`, `render.mjs` and the template into a work folder
+and run `npm install`; `pip install -r requirements.txt` for the Python tools. If Playwright's browser is missing,
+set `CHROME_PATH` to an installed Chromium. ffmpeg must be on the PATH.
 
 | File | Does |
 |---|---|
-| `stage.js` | Timeline engine: `scene(start, end, el, draw)`, `prog`, `ease`, `blurIn`, `blurOut`, `words`, `typeOn` (grapheme-safe for Arabic), `footage(videoEl, start, offset)` for real clips. Every visual is a function of time. |
-| `render.mjs` | Renders a page to `--stills t1,t2` PNGs or to an mp4 with `--audio`, normalised to −14 LUFS. `--range a:b`, `--scale 0.5` for drafts. |
-| `analyze.sh` | Probes footage or a reference: cut times, loudness, silences, a contact sheet and a waveform. |
-| `editorial.html`, `glass.html` | Working templates of each style. Copy one and replace its scenes. |
-| `sfx.py` | Synthesizes the house sound effects and mixes them with music and voice from a cue sheet into `mix.wav` at −14 LUFS. |
-| `editorial.cues.json`, `glass.cues.json` | Cue sheets that score the two templates. |
-| `previews/` | Renders of the two templates as they ship, to compare against. |
-| `package.json` | Fonts (IBM Plex Sans Arabic, Inter, Instrument Serif) and Playwright. |
+| `analyze.sh` | Cut times, loudness, silences, contact sheet and waveform of any video. |
+| `transcribe.py` | Word-timed transcript (ElevenLabs Scribe, any language) → `words.json` and `words.js`. Needs `ELEVENLABS_API_KEY` unless a proxy supplies it. |
+| `cut.py` | Removes pauses, fillers, broken-off words and given ranges; writes `cut.mp4` and the retimed `cut.words.json` / `.js`. |
+| `prep.py` | Footage → `layers/` (frames, per-frame cut-out matte, face track, audio, `layers.js`). Models download once to `~/.cache/video-edit`: MODNet matting (Apache-2.0), YuNet faces (MIT). |
+| `stage.js` | The timeline engine. `scene`, `prog`, `ease`, `blurIn`, `typeOn`, `groupWords`, `captions`, `wordAt`, `clip` (plate, `behind` layer occluded by the person, `front` layer; `zoom`, `headScale`, `silhouette`, `hold`, `headCutout`), `punch`, `whip`, `pixels`. Every visual is a function of time. |
+| `render.mjs` | Page → stills (`--stills t1,t2`) or mp4 (`--audio`, `--range a:b`, `--scale 0.5`). |
+| `sfx.py` | Synthesized house sound effects + voice + music mixer with ducking, from a cue sheet. |
+| `editorial.html`, `glass.html` | R1 and R2 templates (no footage). |
+| `spotlight.html` | R4 template: word-timed headlines, glass cards, CTA behind the head, the head-grow pun. |
+| `talking-tips.html` | R6 template: running captions, red-bar statements, gold side words, list pills, paper insert. |
+| `vlog.html` | R7 template: pop captions with size contrast, word behind the head, head stickers, silhouette flash, whip. |
+| `editorial.cues.json`, `glass.cues.json` | Cue sheets for the R1 and R2 templates. |
+| `previews/` | Renders of the R1 and R2 templates. |
 
-## Steps
+## Sound
 
-1. Make a work folder. Copy `package.json`, `stage.js`, `render.mjs` and the template for the style into it; run
-   `npm install`. If Playwright's own browser is missing, set `CHROME_PATH` to an installed Chromium. ffmpeg on PATH.
-2. Run `analyze.sh` on every clip the person gives. Look at the sheet; note the usable moments, the voice's words and
-   the beat (the waveform's peaks).
-3. Write a shot list first: time, world/ground, on-screen text, move, sound. Each cut on a beat or a word. Show it to
-   the person when the brief is open-ended.
-4. Build the page: one `<section class="scene">` per shot, one `scene()` call each. Put footage in `<video muted>`
-   elements registered with `Stage.footage`; cut-outs of the subject as transparent PNG/WebM.
-5. Review stills: `node render.mjs page.html stills --stills <two times per scene>` and look at them. Check the
-   checklist below.
-6. Score it: write `cues.json` from the shot list (one cue per cut and per event) and run
-   `python3 sfx.py cues.json mix.wav`. Render: `node render.mjs page.html out.mp4 --audio mix.wav`. Draft with `--scale 0.5`.
-7. Verify: run `analyze.sh out.mp4` and confirm duration, cut times and −14 LUFS. Send the mp4 and say what you'd
-   change next.
-
-## Sound design
-
-Sound is half the edit: every visual event has a sound, and the loudest sound lands on the biggest reveal. Measured
-from the references:
-
-**Editorial (A)** is music-led. A bass-heavy bed at about 88 BPM, kick every 0.68 s, runs under everything; the cuts
-sit on kicks. Before the big reveal the bed drops out for ~0.8 s (−13 dB, filtered and wide: a riser) and then a sub
-boom (~−9 dB, 40–60 Hz tail of about 0.5 s) lands exactly on the cut into the pill. The ending gets a second hit on
-the cut to the end card, then a wide reverse swell and a fade to silence for the last 0.6 s. Mostly mono and centred;
-only the risers and swells are wide.
-
-**Glass (B)** is effect-led, with no steady beat. It opens on a wide, bright shimmer and whoosh (stereo side/mid
-≈ 1.0, centroid 1–1.6 kHz). Each world change is a whoosh into a low impact (−10 dB, sub-heavy). The arrow scene
-has a wide swoosh as the arrow turns, then sharp ticks and a sparkle as the tile dissolves into particles. Task cards
-each get a small pop. The final word ("costs") slams with the loudest sub boom of the video (−8 dB) and rings out.
-
-**Map, for both styles**
+Every graphic event has a sound; the biggest one lands on the biggest moment. Talking videos are voice-led: effects
+sit 12–22 dB under the voice. Music only if the person supplies it (or asks for generated music); never a track they
+did not give.
 
 | Visual event | Sound | `sfx.py` effect |
 |---|---|---|
-| Hard cut or world change | whoosh ending on the cut, low hit on it | `whoosh` + `hit` |
-| The big reveal (the drop) | riser into a sub boom | `riser` + `boom` |
+| Hard cut, world change, insert in or out | whoosh ending on the cut, low hit on it | `whoosh` + `hit` |
+| The big reveal | riser into a sub boom | `riser` + `boom` |
 | Typewriter text | key ticks, ~20/s | `typing` |
-| Selection, list swap, toggle | one tick | `tick` |
-| Chip, card, icon or dot pops in | pop | `pop` |
-| Particles, sparkle, glow, opening shimmer | high grains, wide | `shimmer` |
-| End card, logo | reverse swell, then fade | `swell` |
-| Draft bed when no music is given | kick pulse at the style's tempo | `pulse` |
+| List item, selection, toggle | one tick | `tick` |
+| Side word, card, icon pops in | pop | `pop` |
+| Sparkle, glow, opening shimmer | high grains, wide | `shimmer` |
+| End card, logo, opening flash | reverse swell | `swell` |
+| Draft bed when no music is given | kick pulse | `pulse` |
 
-`sfx.py` synthesizes all of these (original sounds, free to post) and mixes them with the music and voice from a cue
-sheet. Each cue's `t` is the cut or event time: `whoosh` and `riser` end on it, the rest start on it. Music ducks
-under the voice by `duck` dB (default −8). Copy `editorial.cues.json` or `glass.cues.json` to start, and hear each
-effect with `python3 sfx.py --audition sfx`.
+Cue `t` is the event time: `whoosh` and `riser` end on it, the rest start on it. `voice` and `music` take `file`,
+`gain`, `from`, `at`; music ducks under the voice by `duck` dB (default −8). `python3 sfx.py --audition sfx` writes
+one wav per effect.
 
-```json
-{ "duration": 9.0, "fadeOut": 0.6,
-  "music": { "file": "music.mp3", "gain": -6, "from": 12.0 },
-  "voice": { "file": "vo.wav", "at": 0.2 },
-  "cues": [ { "t": 4.0, "sfx": "riser", "gain": -14, "args": { "dur": 0.9 } }, { "t": 4.0, "sfx": "boom", "gain": -3 } ] }
-```
+## Checklist before sending
 
-Levels: music −6 to −15 dB under voice, impacts −3 to −6, whooshes −8 to −12, ticks and pops −8 to −12, shimmer −12
-to −16. Use the person's own music or royalty-free tracks they supply. For richer effects than the synth, the
-ElevenLabs skills (`elevenlabs:sound-effects`, `elevenlabs:music`) can generate them; drop the files in as `music` or
-mix them in with ffmpeg. Never use a copyrighted track the person did not supply.
-
-## Checklist
-
-- Every scene's text is readable at phone size and outside the UI zones.
-- One accent per frame; colours only from the style's palette.
-- No frame where nothing moves for over 1.5 s (except the end card hold).
-- Cuts line up with beats or words to within one frame, and every cut and pop-in has its sound.
-- Arabic is shaped correctly (no broken letters while typing) and reads right to left.
-- Final file: 1080×1920, 30 fps, −14 LUFS, starts on motion in the first 0.3 s.
+- The recipe is one recipe, and the edit would sit next to its reference without looking foreign.
+- No filler, false start or dead pause left; no word cut in half.
+- Every caption matches the spoken word and its timing; names spelled right.
+- No text over the face, outside the safe area, overflowing or colliding.
+- Every graphic is earned by a word; nothing decorative.
+- Every graphic event has its sound; voice is clear over effects.
+- 1080×1920, 30 fps, −14 LUFS, motion in the first 0.3 s.
