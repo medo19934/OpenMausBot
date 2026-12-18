@@ -1,0 +1,11 @@
+{
+  "name": "video-edit-work",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/ibm-plex-sans-arabic": "^5.2.5",
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/instrument-serif": "^5.2.5",
+    "playwright": "^1.57.0"
+  }
+}

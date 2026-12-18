@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="node_modules/@fontsource/ibm-plex-sans-arabic/500.css">
+<link rel="stylesheet" href="node_modules/@fontsource/ibm-plex-sans-arabic/700.css">
+<style>
+  :root { --cream: #eeeae0; --ink: #0e090b; --red: #f31c22; --wine: #7a0d12; --pink: #f2b8b5; --mute: #8a847b; }
+  * { margin: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+  body { font-family: "IBM Plex Sans Arabic", sans-serif; }
+  .scene { position: absolute; inset: 0; display: grid; place-items: center; visibility: hidden; overflow: hidden; }
+  .cream { background: var(--cream); color: var(--ink); }
+  .ink { background: var(--ink); color: var(--cream); }
+  .grid { background-image: linear-gradient(rgba(0,0,0,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.045) 1px, transparent 1px); background-size: 180px 180px; }
+  .ink.grid { background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); }
+  .word { font-weight: 700; font-size: 120px; line-height: 1.2; position: relative; padding: 0 18px; }
+  .sel { background: var(--wine); color: #fff; }
+  .caret::after { content: ""; display: inline-block; width: 6px; height: .9em; background: var(--red); margin-inline-start: 8px; vertical-align: -.1em; }
+  .small { font-weight: 500; font-size: 64px; }
+  .pill { width: 760px; height: 300px; border-radius: 150px; background: var(--cream); display: grid; place-items: center; position: relative; }
+  .ball { width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a8a 0 6%, #ff2a2a 18%, #c40d13 60%, #5a0306 100%); box-shadow: 0 0 0 40px rgba(243,28,34,.07), 0 0 0 1px rgba(243,28,34,.4) inset; display: grid; place-items: center; color: #fff; font-size: 54px; font-weight: 500; }
+  .dot { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 16px var(--cream), 0 0 0 18px var(--red); }
+  .stack { display: grid; gap: 18px; justify-items: center; }
+  .sub { color: var(--mute); font-size: 34px; font-weight: 500; }
+  .sub b { color: var(--red); font-weight: 500; padding: 0 10px; }
+</style>
+</head>
+<body>
+  <section class="scene ink grid" id="s1"><div class="word sel" id="hello">أهـــلاً</div></section>
+  <section class="scene cream grid" id="s2"><div class="word" id="hello2">أهـــلاً</div></section>
+  <section class="scene cream" id="s3"><div class="word" id="name"></div></section>
+  <section class="scene cream" id="s4"><div class="dot" id="dot"></div></section>
+  <section class="scene ink" id="s5"><div class="pill" id="pill"><div class="ball" id="ball"><span id="role">مهـنـدس</span></div></div></section>
+  <section class="scene cream" id="s6"><div class="word small" id="list">مهندس برمجيـــات</div></section>
+  <section class="scene ink" id="s7"><div class="stack"><div class="word" id="end"></div><div class="sub" id="tags">برمجة <b>·</b> أمن سيبراني <b>·</b> ذكاء اصطناعي</div></div></section>
+<script src="stage.js"></script>
+<script>
+  const { scene, prog, lerp, blurIn, blurOut, typeOn, ease, clamp } = Stage;
+  const $ = (id) => document.getElementById(id);
+  window.DURATION = 9.0;
+
+  scene(0, 1.0, '#s1', (t) => blurIn($('hello'), prog(t, 0.35, 0.25), { blur: 10 }));
+
+  scene(1.0, 1.9, '#s2', (t) => {
+    const deselect = prog(t, 0.25, 0.15, ease.linear);
+    $('hello2').style.background = `rgba(242,184,181,${1 - deselect})`;
+    $('hello2').classList.toggle('caret', t < 0.25);
+  });
+
+  scene(1.9, 3.4, '#s3', (t) => {
+    typeOn($('name'), 'إحســان العبســي', prog(t, 0.05, 0.6, ease.linear));
+    if (t > 1.2) blurOut($('name'), prog(t, 1.2, 0.3));
+    else blurIn($('name'), 1);
+  });
+
+  scene(3.4, 4.0, '#s4', (t) => {
+    const p = prog(t, 0, 0.5, ease.backOut);
+    $('dot').style.transform = `scale(${lerp(0.2, 1, p)})`;
+  });
+
+  scene(4.0, 5.6, '#s5', (t) => {
+    const grow = prog(t, 0, 0.35, ease.backOut);
+    $('pill').style.transform = `scale(${lerp(0.55, 1, grow)})`;
+    blurIn($('role'), prog(t, 0.45, 0.3), { blur: 14 });
+    const push = prog(t, 1.25, 0.35, ease.inOut);
+    $('pill').style.transform += ` scale(${lerp(1, 6, push)})`;
+  });
+
+  const roles = ['مهندس برمجيـــات', 'مهندس أمن ســيبراني', 'مهندس ذكاء اصطنـــاعي', 'صانع محتـــوى تقني'];
+  scene(5.6, 7.4, '#s6', (t) => {
+    const i = Math.min(roles.length - 1, Math.floor(t / 0.45));
+    $('list').textContent = roles[i];
+    const local = t - i * 0.45;
+    blurIn($('list'), prog(local, 0, 0.18), { blur: 16, rise: 12 });
+  });
+
+  scene(7.4, 9.0, '#s7', (t) => {
+    typeOn($('end'), 'إحســان العبســي', prog(t, 0.05, 0.45, ease.linear), false);
+    blurIn($('tags'), prog(t, 0.6, 0.4), { blur: 10 });
+  });
+</script>
+</body>
+</html>
