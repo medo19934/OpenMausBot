@@ -1,0 +1,26 @@
+{
+  "duration": 8.2,
+  "fadeOut": 0.5,
+  "cues": [
+    { "t": 0.0, "sfx": "shimmer", "gain": -16, "args": { "dur": 0.9 } },
+    { "t": 0.3, "sfx": "whoosh", "gain": -10, "args": { "dur": 0.3 } },
+    { "t": 0.3, "sfx": "pop", "gain": -12 },
+    { "t": 0.35, "sfx": "pop", "gain": -12 },
+    { "t": 0.55, "sfx": "hit", "gain": -6 },
+    { "t": 2.1, "sfx": "whoosh", "gain": -8, "args": { "dur": 0.5 } },
+    { "t": 2.1, "sfx": "boom", "gain": -5 },
+    { "t": 2.65, "sfx": "riser", "gain": -16, "args": { "dur": 0.5 } },
+    { "t": 2.65, "sfx": "hit", "gain": -10 },
+    { "t": 4.6, "sfx": "shimmer", "gain": -12, "args": { "dur": 0.6, "density": 120 } },
+    { "t": 5.2, "sfx": "whoosh", "gain": -8, "args": { "dur": 0.5 } },
+    { "t": 5.2, "sfx": "hit", "gain": -6 },
+    { "t": 6.0, "sfx": "pop", "gain": -12 },
+    { "t": 6.12, "sfx": "pop", "gain": -12 },
+    { "t": 6.24, "sfx": "pop", "gain": -12 },
+    { "t": 6.36, "sfx": "pop", "gain": -12 },
+    { "t": 6.48, "sfx": "pop", "gain": -12 },
+    { "t": 7.0, "sfx": "whoosh", "gain": -8, "args": { "dur": 0.4 } },
+    { "t": 7.1, "sfx": "pop", "gain": -10 },
+    { "t": 7.3, "sfx": "boom", "gain": -3 }
+  ]
+}

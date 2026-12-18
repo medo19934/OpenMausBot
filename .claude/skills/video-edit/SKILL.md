@@ -19,8 +19,7 @@ cut lands on a beat or a spoken word; nothing sits still for more than ~1.5 s.
 - **Type** sits in the upper third or dead centre. Keep 120 px clear at top, 320 px at the bottom and 140 px on the
   right for the platform UI.
 - **One accent per frame**: one red word, one lime italic word, one highlighted item.
-- **Sound**: a music bed with a clear pulse; a soft whoosh or riser into every cut and an impact on the big reveal
-  (the drop lands on the scene change). Music ducks ~8 dB under voice.
+- **Sound**: every visual event has a sound and the biggest one lands on the reveal; see Sound design.
 - No stock templates, emoji, drop shadows on type, or more than two fonts.
 
 ## Style A: Editorial (Arabic, personal brand)
@@ -58,6 +57,8 @@ Template: `glass.html`.
 | `render.mjs` | Renders a page to `--stills t1,t2` PNGs or to an mp4 with `--audio`, normalised to −14 LUFS. `--range a:b`, `--scale 0.5` for drafts. |
 | `analyze.sh` | Probes footage or a reference: cut times, loudness, silences, a contact sheet and a waveform. |
 | `editorial.html`, `glass.html` | Working templates of each style. Copy one and replace its scenes. |
+| `sfx.py` | Synthesizes the house sound effects and mixes them with music and voice from a cue sheet into `mix.wav` at −14 LUFS. |
+| `editorial.cues.json`, `glass.cues.json` | Cue sheets that score the two templates. |
 | `previews/` | Renders of the two templates as they ship, to compare against. |
 | `package.json` | Fonts (IBM Plex Sans Arabic, Inter, Instrument Serif) and Playwright. |
 
@@ -73,22 +74,62 @@ Template: `glass.html`.
    elements registered with `Stage.footage`; cut-outs of the subject as transparent PNG/WebM.
 5. Review stills: `node render.mjs page.html stills --stills <two times per scene>` and look at them. Check the
    checklist below.
-6. Render: `node render.mjs page.html out.mp4 --audio mix.wav`. Draft with `--scale 0.5`.
+6. Score it: write `cues.json` from the shot list (one cue per cut and per event) and run
+   `python3 sfx.py cues.json mix.wav`. Render: `node render.mjs page.html out.mp4 --audio mix.wav`. Draft with `--scale 0.5`.
 7. Verify: run `analyze.sh out.mp4` and confirm duration, cut times and −14 LUFS. Send the mp4 and say what you'd
    change next.
 
-## Audio
+## Sound design
 
-Mix before rendering into one `mix.wav`: voice (if any) + music + SFX, with ffmpeg (`amix`, `adelay`, `sidechaincompress`
-for ducking). Use the person's own music or royalty-free tracks they provide; for sound effects and music, the
-ElevenLabs skills (`elevenlabs:sound-effects`, `elevenlabs:music`) can generate them. Never use a copyrighted track the
-person did not supply.
+Sound is half the edit: every visual event has a sound, and the loudest sound lands on the biggest reveal. Measured
+from the references:
+
+**Editorial (A)** is music-led. A bass-heavy bed at about 88 BPM, kick every 0.68 s, runs under everything; the cuts
+sit on kicks. Before the big reveal the bed drops out for ~0.8 s (−13 dB, filtered and wide: a riser) and then a sub
+boom (~−9 dB, 40–60 Hz tail of about 0.5 s) lands exactly on the cut into the pill. The ending gets a second hit on
+the cut to the end card, then a wide reverse swell and a fade to silence for the last 0.6 s. Mostly mono and centred;
+only the risers and swells are wide.
+
+**Glass (B)** is effect-led, with no steady beat. It opens on a wide, bright shimmer and whoosh (stereo side/mid
+≈ 1.0, centroid 1–1.6 kHz). Each world change is a whoosh into a low impact (−10 dB, sub-heavy). The arrow scene
+has a wide swoosh as the arrow turns, then sharp ticks and a sparkle as the tile dissolves into particles. Task cards
+each get a small pop. The final word ("costs") slams with the loudest sub boom of the video (−8 dB) and rings out.
+
+**Map, for both styles**
+
+| Visual event | Sound | `sfx.py` effect |
+|---|---|---|
+| Hard cut or world change | whoosh ending on the cut, low hit on it | `whoosh` + `hit` |
+| The big reveal (the drop) | riser into a sub boom | `riser` + `boom` |
+| Typewriter text | key ticks, ~20/s | `typing` |
+| Selection, list swap, toggle | one tick | `tick` |
+| Chip, card, icon or dot pops in | pop | `pop` |
+| Particles, sparkle, glow, opening shimmer | high grains, wide | `shimmer` |
+| End card, logo | reverse swell, then fade | `swell` |
+| Draft bed when no music is given | kick pulse at the style's tempo | `pulse` |
+
+`sfx.py` synthesizes all of these (original sounds, free to post) and mixes them with the music and voice from a cue
+sheet. Each cue's `t` is the cut or event time: `whoosh` and `riser` end on it, the rest start on it. Music ducks
+under the voice by `duck` dB (default −8). Copy `editorial.cues.json` or `glass.cues.json` to start, and hear each
+effect with `python3 sfx.py --audition sfx`.
+
+```json
+{ "duration": 9.0, "fadeOut": 0.6,
+  "music": { "file": "music.mp3", "gain": -6, "from": 12.0 },
+  "voice": { "file": "vo.wav", "at": 0.2 },
+  "cues": [ { "t": 4.0, "sfx": "riser", "gain": -14, "args": { "dur": 0.9 } }, { "t": 4.0, "sfx": "boom", "gain": -3 } ] }
+```
+
+Levels: music −6 to −15 dB under voice, impacts −3 to −6, whooshes −8 to −12, ticks and pops −8 to −12, shimmer −12
+to −16. Use the person's own music or royalty-free tracks they supply. For richer effects than the synth, the
+ElevenLabs skills (`elevenlabs:sound-effects`, `elevenlabs:music`) can generate them; drop the files in as `music` or
+mix them in with ffmpeg. Never use a copyrighted track the person did not supply.
 
 ## Checklist
 
 - Every scene's text is readable at phone size and outside the UI zones.
 - One accent per frame; colours only from the style's palette.
 - No frame where nothing moves for over 1.5 s (except the end card hold).
-- Cuts line up with beats or words to within one frame.
+- Cuts line up with beats or words to within one frame, and every cut and pop-in has its sound.
 - Arabic is shaped correctly (no broken letters while typing) and reads right to left.
 - Final file: 1080×1920, 30 fps, −14 LUFS, starts on motion in the first 0.3 s.
